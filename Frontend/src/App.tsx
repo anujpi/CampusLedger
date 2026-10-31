@@ -1,32 +1,47 @@
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { NotificationProvider } from "@/context/NotificationContext";
 import { Toaster } from "sonner";
 
-// Page Imports
 import LoginPage from "./pages/Login";
-import ChangePasswordPage from "./pages/ChangePassword";
 import AppLayout from "./components/AppLayout";
-import StudentDashboard from "./pages/student/Dashboard";
-import MyFees from "./pages/student/MyFees";
-import PaymentHistory from "./pages/student/PaymentHistory";
-import MyTickets from "./pages/student/MyTickets";
-import Notifications from "./pages/student/Notifications";
-import AdminDashboard from "./pages/admin/Dashboard";
-import FeeRequests from "./pages/admin/FeeRequests";
-import CSVImport from "./pages/admin/CSVImport";
-import AdminTickets from "./pages/admin/Tickets";
-import AdminClubs from "./pages/admin/Clubs";
-import StudentClubs from "./pages/student/Clubs";
-import ClubDashboard from "./pages/student/ClubDashboard";
-import StudentEvents from "./pages/student/Events";
 import NotFound from "./pages/NotFound";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { SkeletonCards } from "./components/Skeletons";
+
+const ChangePasswordPage = lazy(() => import("./pages/ChangePassword"));
+const StudentDashboard = lazy(() => import("./pages/student/Dashboard"));
+const MyFees = lazy(() => import("./pages/student/MyFees"));
+const PaymentHistory = lazy(() => import("./pages/student/PaymentHistory"));
+const MyTickets = lazy(() => import("./pages/student/MyTickets"));
+const Notifications = lazy(() => import("./pages/student/Notifications"));
+const AdminDashboard = lazy(() => import("./pages/admin/Dashboard"));
+const FeeRequests = lazy(() => import("./pages/admin/FeeRequests"));
+const CSVImport = lazy(() => import("./pages/admin/CSVImport"));
+const AdminTickets = lazy(() => import("./pages/admin/Tickets"));
+const AdminClubs = lazy(() => import("./pages/admin/Clubs"));
+const StudentClubs = lazy(() => import("./pages/student/Clubs"));
+const ClubDashboard = lazy(() => import("./pages/student/ClubDashboard"));
+const StudentEvents = lazy(() => import("./pages/student/Events"));
 
 const queryClient = new QueryClient();
 
 function AppRoutes() {
+  // keyed by path so navigating away from a crashed page recovers
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary key={pathname}>
+      <Suspense fallback={<div className="p-6"><SkeletonCards /></div>}>
+        <RoleRoutes />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
+
+function RoleRoutes() {
   const { user, loading } = useAuth();
 
   if (loading) return <div className="flex h-screen items-center justify-center">Loading...</div>;

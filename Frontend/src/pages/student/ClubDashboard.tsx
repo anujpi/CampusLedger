@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { api } from "@/lib/api";
+import { api, errorMessage, fieldErrorsOf } from "@/lib/api";
+import { FieldError } from "@/components/FieldError";
 import { useAuth } from "@/lib/auth";
-import { Client } from "@stomp/stompjs";
-import SockJS from "sockjs-client";
+import type { Client } from "@stomp/stompjs";
+import { createStompClient } from "@/lib/stomp";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import {
@@ -13,6 +14,7 @@ import {
   MapPin, Clock, DollarSign, Sparkles
 } from "lucide-react";
 import { PaymentGateway } from "@/components/PaymentGateway";
+import { ReceiptOverlay, type ReceiptData } from "@/components/ReceiptOverlay";
 
 interface Club { id: number; name: string; description: string; }
 interface ClubMember { id: number; user: { id: number; fullName: string; email: string }; role: string; status?: string; }
@@ -106,6 +108,8 @@ export default function ClubDashboard() {
     loading: boolean;
   } | null>(null);
   
+  const [eventFieldErrors, setEventFieldErrors] = useState<Record<string, string>>({});
+  const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [pendingPayment, setPendingPayment] = useState<{ eventId: number, eventMemberId: number, amount: number, title: string } | null>(null);
   const [joiningEvent, setJoiningEvent] = useState<ClubEvent | null>(null);
   const [teamInfo, setTeamInfo] = useState({ teamName: "", teamDetails: "" });
@@ -146,7 +150,7 @@ export default function ClubDashboard() {
           }))
         );
       })
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(errorMessage(e)))
       .finally(() => setLoading(false));
   }, [clubId, user]);
 
@@ -159,28 +163,17 @@ export default function ClubDashboard() {
 
   useEffect(() => {
     if (viewMode !== "sanctum") return;
-    const token = localStorage.getItem("token");
-    if (!token) return;
-    
-    const client = new Client({
-      webSocketFactory: () => new SockJS("http://localhost:8080/ws"),
-      connectHeaders: { Authorization: `Bearer ${token}` },
-      reconnectDelay: 0,
-      onConnect: () => {
-        client.subscribe(`/topic/club/${clubId}/chat`, (frame) => {
-          const msg = JSON.parse(frame.body);
-          setMessages((prev) => [...prev, {
-            id: Date.now(), author: msg.senderName, content: msg.content,
-            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-          }]);
-        });
-      },
-      onStompError: () => client.deactivate(),
-      onWebSocketError: () => client.deactivate(),
+    const client = createStompClient((c) => {
+      c.subscribe(`/topic/club/${clubId}/chat`, (frame) => {
+        const msg = JSON.parse(frame.body);
+        setMessages((prev) => [...prev, {
+          id: Date.now(), author: msg.senderName, content: msg.content,
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        }]);
+      });
     });
-    client.activate();
     stompRef.current = client;
-    return () => { client.deactivate(); };
+    return () => { client?.deactivate(); };
   }, [clubId, viewMode]);
 
   useEffect(() => {
@@ -221,8 +214,8 @@ export default function ClubDashboard() {
     try {
       await api(`/api/club/broadcast/${clubId}`, { method: "POST" });
       toast.success("📣 Broadcast sent to all students!");
-    } catch (e: any) {
-      toast.error(e.message || "Failed to broadcast. Check backend.");
+    } catch (e) {
+      toast.error(errorMessage(e, "Failed to broadcast"));
     } finally {
       setBroadcasting(false);
     }
@@ -234,14 +227,14 @@ export default function ClubDashboard() {
       setApplicants((prev) => prev.filter((a) => a.id !== memberId));
       const m = await api<ClubMember[]>(`/api/club/members/${clubId}`);
       setMembers(m);
-    } catch (e: any) { alert(e.message); }
+    } catch (e) { toast.error(errorMessage(e)); }
   };
 
   const handleReject = async (memberId: number) => {
     try {
       await api(`/api/club/reject/${clubId}/${memberId}`, { method: "POST" });
       setApplicants((prev) => prev.filter((a) => a.id !== memberId));
-    } catch (e: any) { alert(e.message); }
+    } catch (e) { toast.error(errorMessage(e)); }
   };
 
   const handleJoinEvent = (event: ClubEvent) => {
@@ -256,7 +249,7 @@ export default function ClubDashboard() {
     if (!user || !club) return;
     setEvents(prev => prev.map(ev => ev.id === event.id ? { ...ev, status: "loading" } : ev));
     try {
-      const res = await api<any>(`/api/event/accept/${clubId}`, {
+      const res = await api<{ paymentRequired?: boolean; eventMemberId: number; amount: number }>(`/api/event/accept/${clubId}`, {
         method: "POST",
         body: { 
           eventId: event.id, 
@@ -278,8 +271,8 @@ export default function ClubDashboard() {
       }
       setJoiningEvent(null);
       setTeamInfo({ teamName: "", teamDetails: "" });
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (e) {
+      toast.error(errorMessage(e));
       setEvents(prev => prev.map(ev => ev.id === event.id ? { ...ev, status: ev.isJoined ? "confirmed" : "idle" } : ev));
     }
   };
@@ -319,6 +312,7 @@ export default function ClubDashboard() {
   const handleCreateEvent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!club) return;
+    setEventFieldErrors({});
     try {
       await api(`/api/event/request/${clubId}`, {
         method: "POST",
@@ -336,8 +330,9 @@ export default function ClubDashboard() {
       setIsCreatingEvent(false);
       await reloadClubEvents();
       setNewEvent({ name: "", description: "", dueDate: "", amount: "0", solo: true, teamSize: "2", venue: "" });
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (e) {
+      toast.error(errorMessage(e));
+      setEventFieldErrors(fieldErrorsOf(e));
     }
   };
 
@@ -349,8 +344,8 @@ export default function ClubDashboard() {
         body: { name: user.fullName, email: user.email, clubId },
       });
       toast.success("Request sent successfully! Wait for a leader to accept.");
-    } catch (e: any) {
-      toast.error(e.message || "Failed to send request");
+    } catch (e) {
+      toast.error(errorMessage(e, "Failed to send request"));
     }
   };
 
@@ -986,18 +981,22 @@ export default function ClubDashboard() {
               <div>
                 <label className="block text-xs font-bold text-white/30 uppercase tracking-wider mb-1.5">Event Name</label>
                 <input required type="text" value={newEvent.name} onChange={e => setNewEvent({...newEvent, name: e.target.value})} className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-2.5 text-sm font-medium text-white focus:outline-none focus:border-white/20" placeholder="e.g. Hackathon 2026" />
+                <FieldError text={eventFieldErrors.name} />
               </div>
               <div>
                 <label className="block text-xs font-bold text-white/30 uppercase tracking-wider mb-1.5">Description</label>
                 <textarea required value={newEvent.description} onChange={e => setNewEvent({...newEvent, description: e.target.value})} className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-2.5 text-sm font-medium text-white focus:outline-none focus:border-white/20 resize-none h-24" placeholder="What's happening?" />
+                <FieldError text={eventFieldErrors.description} />
               </div>
               <div>
                 <label className="block text-xs font-bold text-white/30 uppercase tracking-wider mb-1.5">Venue</label>
                 <input type="text" value={newEvent.venue} onChange={e => setNewEvent({...newEvent, venue: e.target.value})} className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-2.5 text-sm font-medium text-white focus:outline-none focus:border-white/20" placeholder="e.g. Auditorium 1" />
+                <FieldError text={eventFieldErrors.venue} />
               </div>
               <div>
                 <label className="block text-xs font-bold text-white/30 uppercase tracking-wider mb-1.5">Date & Time</label>
                 <input required type="datetime-local" value={newEvent.dueDate} onChange={e => setNewEvent({...newEvent, dueDate: e.target.value})} className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-2.5 text-sm font-medium text-white focus:outline-none focus:border-white/20" />
+                <FieldError text={eventFieldErrors.dueDate} />
               </div>
               <div>
                 <label className="block text-xs font-bold text-white/30 uppercase tracking-wider mb-1.5">Registration Fee (Optional)</label>
@@ -1028,7 +1027,7 @@ export default function ClubDashboard() {
           </motion.div>
         </div>
       )}
-      {/* ── STRIPE-LIKE PAYMENT GATEWAY ── */}
+      {/* Simulated payment (demo) */}
       {pendingPayment && (
         <PaymentGateway
           amount={pendingPayment.amount}
@@ -1040,17 +1039,19 @@ export default function ClubDashboard() {
           }}
           recipientName={club?.name}
           onSuccess={async () => {
-            const token = localStorage.getItem("token");
-            await fetch(`http://localhost:8080/api/event/payment/success?eventMemberId=${pendingPayment.eventMemberId}&txnId=sim_stripe_${Date.now()}`, {
-                method: "POST", headers: { "Authorization": `Bearer ${token}` }
+            const res = await api<ReceiptData>("/api/student/pay/event", {
+              method: "POST",
+              body: { eventMemberId: pendingPayment.eventMemberId, paymentMode: "CARD" },
             });
             toast.success("Payment successful! Registered for event.");
             setEvents(prev => prev.map(ev => ev.id === pendingPayment.eventId ? { ...ev, status: "confirmed", isJoined: true } : ev));
             setPendingPayment(null);
+            setReceipt(res);
             await reloadClubEvents();
           }}
         />
       )}
+      {receipt && <ReceiptOverlay data={receipt} onClose={() => setReceipt(null)} />}
       {/* Team Registration Modal */}
       <AnimatePresence>
         {joiningEvent && (

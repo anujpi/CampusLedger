@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { api, ApiError, errorMessage } from "@/lib/api";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { formatDate } from "@/lib/format";
 import { useNavigate } from "react-router-dom";
 import { EmptyState } from "@/components/EmptyState";
 import { useAuth } from "@/lib/auth";
-import { Client } from "@stomp/stompjs";
-import SockJS from "sockjs-client";
-import { WS_URL } from "@/hooks/useNotifications";
+import { createStompClient } from "@/lib/stomp";
 import { useNotificationContext } from "@/context/NotificationContext";
 import { Calendar, Megaphone } from "lucide-react";
 
@@ -31,7 +31,6 @@ export default function Notifications() {
   const { clubActivityNotifications } = useNotificationContext();
   const [clubInvites, setClubInvites] = useState<ClubInvite[]>([]);
   const [requestedClubs, setRequestedClubs] = useState<Set<number>>(new Set());
-  const stompRef = useRef<Client | null>(null);
 
   const { items, loading, hasMore, loaderRef } =
     useInfiniteScroll<FeeNotification>("/api/student/notifications/fees");
@@ -42,13 +41,7 @@ export default function Notifications() {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-    const client = new Client({
-      webSocketFactory: () => new SockJS(WS_URL),
-      connectHeaders: { Authorization: `Bearer ${token}` },
-      reconnectDelay: 5000,
-      onConnect: () => {
+    const client = createStompClient((client) => {
         client.subscribe("/topic/club-invites", (frame) => {
           const invite: ClubInvite = JSON.parse(frame.body);
           setClubInvites((prev) => {
@@ -59,33 +52,27 @@ export default function Notifications() {
             return updated;
           });
         });
-      },
-      onStompError: () => client.deactivate(),
-      onWebSocketError: () => client.deactivate(),
     });
-    client.activate();
-    stompRef.current = client;
     return () => {
-      client.deactivate();
+      client?.deactivate();
     };
   }, []);
 
   const handleRequestJoin = async (invite: ClubInvite) => {
     if (!user) return;
-    const token = localStorage.getItem("token");
     try {
-      const res = await fetch("http://localhost:8080/api/club/request", {
+      await api("/api/club/request", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ name: user.fullName, email: user.email, clubId: invite.clubId }),
+        body: { name: user.fullName, email: user.email, clubId: invite.clubId },
       });
-      if (res.ok || res.status === 500) {
+      setRequestedClubs((prev) => new Set([...prev, invite.clubId]));
+    } catch (e) {
+      // 409: request already sent
+      if (e instanceof ApiError && e.status === 409) {
         setRequestedClubs((prev) => new Set([...prev, invite.clubId]));
       } else {
-        alert("Failed to send request. Try again.");
+        toast.error(errorMessage(e, "Failed to send request. Try again."));
       }
-    } catch {
-      alert("Network error.");
     }
   };
 

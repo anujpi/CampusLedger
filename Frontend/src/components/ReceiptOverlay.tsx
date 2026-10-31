@@ -1,12 +1,13 @@
 import { formatINR, formatDate } from "@/lib/format";
 
-interface ReceiptData {
+/** Matches the backend PaymentReceipt. `semester` is null for event payments. */
+export interface ReceiptData {
   transactionId: string;
   feeTitle: string;
-  semester: number;
+  semester: number | null;
   amount: number;
   paymentMode: string;
-  date: string;
+  paidAt: string;
   wasDelayed: boolean;
 }
 
@@ -25,11 +26,11 @@ export function ReceiptOverlay({ data, onClose }: ReceiptOverlayProps) {
           {[
             { label: "Transaction ID", value: data.transactionId },
             { label: "Fee", value: data.feeTitle },
-            { label: "Semester", value: String(data.semester) },
+            ...(data.semester != null ? [{ label: "Semester", value: String(data.semester) }] : []),
             { label: "Amount", value: formatINR(data.amount), bold: true },
             { label: "Mode", value: data.paymentMode },
-            { label: "Date", value: formatDate(data.date) },
-          ].map((row, i) => (
+            { label: "Date", value: formatDate(data.paidAt) },
+          ].map((row: { label: string; value: string; bold?: boolean }, i) => (
             <div key={i} className="flex justify-between items-center">
               <span className="text-muted-foreground text-xs">{row.label}</span>
               <span className={`text-foreground ${row.bold ? "font-semibold" : ""}`}>{row.value}</span>

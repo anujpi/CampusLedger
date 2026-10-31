@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { api, setToken, setOnUnauthorized } from "./api";
+import { api, ApiError, getToken, setToken, setOnUnauthorized } from "./api";
 
 interface User {
   email: string;
@@ -33,18 +33,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [logout]);
 
   const refreshUser = useCallback(async () => {
+    if (!getToken()) return;
     try {
-      const me = await api<User>("/api/auth/me");
-      setUser(me);
-    } catch {
-      setToken(null);
-      setUser(null);
+      setUser(await api<User>("/api/auth/me"));
+    } catch (e) {
+      // a 401 already logged out via the global handler; any other failure also drops the session
+      if (!(e instanceof ApiError) || e.status !== 401) logout();
+      throw e;
     }
-  }, []);
+  }, [logout]);
 
   useEffect(() => {
     // Try restore session
-    refreshUser().finally(() => setLoading(false));
+    refreshUser().catch(() => {}).finally(() => setLoading(false));
   }, [refreshUser]);
 
   const login = async (email: string, password: string) => {

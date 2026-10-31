@@ -28,6 +28,7 @@ export default function AdminTickets() {
     setLoading(false);
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { fetchAll(); }, []);
 
   const takeTicket = async (id: string) => {
@@ -72,7 +73,7 @@ export default function AdminTickets() {
       {/* Tabs */}
       <div className="flex gap-1 bg-white/[0.02] border border-white/[0.07] rounded-xl p-1 w-fit mb-6">
         {[{ id: "open", label: "Open & Unassigned" }, { id: "mine", label: "My Tickets" }].map(t => (
-          <button key={t.id} onClick={() => setTab(t.id as any)}
+          <button key={t.id} onClick={() => setTab(t.id as "open" | "mine")}
             className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${tab === t.id ? "bg-white/[0.07] text-white" : "text-white/30 hover:text-white/60"}`}>
             {t.label}
           </button>

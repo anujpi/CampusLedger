@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { errorMessage, fieldErrorsOf } from "@/lib/api";
+import { FieldError } from "@/components/FieldError";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
 
 export default function ChangePasswordPage() {
@@ -9,11 +11,13 @@ export default function ChangePasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setFieldErrors({});
     if (newPassword !== confirmPassword) {
       setError("Passwords do not match");
       return;
@@ -25,8 +29,9 @@ export default function ChangePasswordPage() {
     setLoading(true);
     try {
       await changePassword(currentPassword, newPassword);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to change password");
+    } catch (err) {
+      setError(errorMessage(err, "Failed to change password"));
+      setFieldErrors(fieldErrorsOf(err));
     } finally {
       setLoading(false);
     }
@@ -48,6 +53,7 @@ export default function ChangePasswordPage() {
               className="input-field"
               required
             />
+            <FieldError text={fieldErrors.currentPassword} />
           </div>
           <div>
             <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">New Password</label>
@@ -63,6 +69,7 @@ export default function ChangePasswordPage() {
                 {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            <FieldError text={fieldErrors.newPassword} />
           </div>
           <div>
             <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">Confirm New Password</label>

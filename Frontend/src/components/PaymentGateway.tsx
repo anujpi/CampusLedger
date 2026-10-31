@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Shield, X, Check } from "lucide-react";
+import { Shield, X } from "lucide-react";
+import { errorMessage } from "@/lib/api";
 
 interface PaymentGatewayProps {
   amount: number;
@@ -13,18 +14,18 @@ interface PaymentGatewayProps {
 }
 
 export function PaymentGateway({ amount, title, userName, userEmail, onSuccess, onClose, recipientName }: PaymentGatewayProps) {
-  const [paymentStep, setPaymentStep] = useState<"card" | "processing" | "success">("card");
+  const [paymentStep, setPaymentStep] = useState<"card" | "processing">("card");
+  const [error, setError] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"card" | "upi" | "netbanking">("card");
 
   const processPayment = async () => {
+    setError("");
     setPaymentStep("processing");
-    await new Promise(r => setTimeout(r, 2000));
-    setPaymentStep("success");
     await new Promise(r => setTimeout(r, 1500));
-    
     try {
       await onSuccess();
     } catch (e) {
+      setError(errorMessage(e, "Payment failed"));
       setPaymentStep("card");
     }
   };
@@ -37,9 +38,12 @@ export function PaymentGateway({ amount, title, userName, userEmail, onSuccess, 
           <div>
             <div className="flex items-center gap-2 mb-12">
               <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold text-xl">C</div>
-              <span className="font-bold text-slate-800 tracking-tight">CampusPay</span>
+              <span className="font-bold text-slate-800 tracking-tight">CampusLedger</span>
             </div>
-            <p className="text-slate-500 text-sm font-medium mb-2">Subscribe to</p>
+            <span className="inline-block mb-4 bg-amber-100 text-amber-800 text-[11px] font-bold px-2.5 py-1 rounded-full">
+              Demo payment, no real money moves
+            </span>
+            <p className="text-slate-500 text-sm font-medium mb-2">Paying for</p>
             <h3 className="text-2xl font-bold text-slate-800 mb-1">{title}</h3>
             {recipientName && (
               <p className="text-indigo-600 text-xs font-extrabold uppercase tracking-widest mb-6">
@@ -52,8 +56,8 @@ export function PaymentGateway({ amount, title, userName, userEmail, onSuccess, 
               <span className="text-slate-500 font-medium">INR</span>
             </div>
           </div>
-          <p className="text-xs text-slate-400 font-medium mt-12 flex items-center gap-2">
-            <Shield className="w-4 h-4" /> Secure 256-bit encryption
+          <p className="text-xs text-slate-400 font-medium mt-12">
+            Simulated checkout. Card details are not collected or stored.
           </p>
         </div>
         
@@ -67,6 +71,9 @@ export function PaymentGateway({ amount, title, userName, userEmail, onSuccess, 
             {paymentStep === "card" && (
               <motion.div key="card" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="max-w-md mx-auto w-full">
                 <h2 className="text-xl font-bold text-slate-800 mb-6">Payment Details</h2>
+                {error && (
+                  <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</div>
+                )}
                 
                 {/* Method Selector */}
                 <div className="flex bg-slate-100 p-1 rounded-xl mb-6">
@@ -138,7 +145,7 @@ export function PaymentGateway({ amount, title, userName, userEmail, onSuccess, 
                       </div>
                       <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4 text-sm font-medium text-indigo-800 flex items-start gap-2">
                         <Shield className="w-5 h-5 shrink-0 mt-0.5 text-indigo-600" />
-                        You will be redirected to your bank's secure portal to complete the payment.
+                        Demo only: no bank portal is contacted.
                       </div>
                     </motion.div>
                   )}
@@ -154,19 +161,10 @@ export function PaymentGateway({ amount, title, userName, userEmail, onSuccess, 
               <motion.div key="processing" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="flex flex-col items-center justify-center py-12">
                 <div className="w-16 h-16 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin mb-6" />
                 <h3 className="text-xl font-bold text-slate-800 mb-2">Processing Payment</h3>
-                <p className="text-sm font-medium text-slate-500">Contacting your bank securely...</p>
+                <p className="text-sm font-medium text-slate-500">Simulating payment...</p>
               </motion.div>
             )}
 
-            {paymentStep === "success" && (
-              <motion.div key="success" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center justify-center py-12">
-                <div className="w-20 h-20 bg-green-100 text-green-500 rounded-full flex items-center justify-center mb-6">
-                  <Check className="w-10 h-10" />
-                </div>
-                <h3 className="text-2xl font-bold text-slate-800 mb-2">Payment Successful</h3>
-                <p className="text-sm font-medium text-slate-500">Redirecting you back...</p>
-              </motion.div>
-            )}
           </AnimatePresence>
         </div>
       </motion.div>

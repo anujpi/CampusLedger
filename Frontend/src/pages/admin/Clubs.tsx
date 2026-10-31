@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, errorMessage, fieldErrorsOf } from "@/lib/api";
+import { FieldError } from "@/components/FieldError";
 import { EmptyState } from "@/components/EmptyState";
 import { SkeletonCards } from "@/components/Skeletons";
 import { Users, Plus, X, Crown, Search } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 
+interface ClubMember { id: number; user: { id: number; fullName: string; email: string }; role: string; }
 interface Club { id: number; name: string; description: string; }
 
 export default function AdminClubs() {
@@ -15,24 +17,26 @@ export default function AdminClubs() {
   const [isCreating, setIsCreating] = useState(false);
   const [newName, setNewName] = useState("");
   const [newDesc, setNewDesc] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [createLoading, setCreateLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedClub, setSelectedClub] = useState<Club | null>(null);
-  const [clubMembers, setClubMembers] = useState<any[]>([]);
-  const [clubEvents, setClubEvents] = useState<any[]>([]);
+  const [clubMembers, setClubMembers] = useState<ClubMember[]>([]);
   const [clubLoading, setClubLoading] = useState(false);
   const [leaderId, setLeaderId] = useState("");
   const [leaderLoading, setLeaderLoading] = useState(false);
 
   const fetchClubs = () => {
     setLoading(true);
-    api<Club[]>("/api/club/find/all").then(setClubs).catch(e => setError(e.message)).finally(() => setLoading(false));
+    api<Club[]>("/api/club/find/all").then(setClubs).catch(e => setError(errorMessage(e))).finally(() => setLoading(false));
   };
   useEffect(() => { fetchClubs(); }, []);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
+    setFieldErrors({});
+    setCreateLoading(true);
     try {
       await api("/api/club/new", {
         method: "POST",
@@ -40,10 +44,11 @@ export default function AdminClubs() {
       });
       setIsCreating(false); setNewName(""); setNewDesc(""); fetchClubs();
       toast.success("Club created successfully!");
-    } catch (err: any) { 
-      toast.error(err.message); 
-    } finally { 
-      setCreateLoading(false); 
+    } catch (err) {
+      toast.error(errorMessage(err));
+      setFieldErrors(fieldErrorsOf(err));
+    } finally {
+      setCreateLoading(false);
     }
   };
 
@@ -51,16 +56,10 @@ export default function AdminClubs() {
     setSelectedClub(club);
     setClubLoading(true);
     try {
-      const members = await api<any[]>(`/api/club/members/${club.id}`);
+      const members = await api<ClubMember[]>(`/api/club/members/${club.id}`);
       setClubMembers(members);
-      // Mocking events for now as seen in the design, or we could fetch if endpoint exists
-      setClubEvents([
-        { id: 1, title: "Neural Net Workshop II", subtitle: "Lead by Dr. Sterling in the main auditorium." },
-        { id: 2, title: "Droneracing Prelims", subtitle: "Regional qualification rounds for Alpha squad." },
-        { id: 3, title: "Quarterly Inventory Sync", subtitle: "Standard hardware check for sensor arrays." }
-      ]);
     } catch (e) {
-      console.error("Failed to fetch club details", e);
+      toast.error(errorMessage(e, "Failed to load club members"));
     } finally {
       setClubLoading(false);
     }
@@ -69,16 +68,16 @@ export default function AdminClubs() {
   const handleAddLeader = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!leaderId || !selectedClub) return;
+    setLeaderLoading(true);
     try {
-      const res = await api<string>(`/api/club/addleaders/${selectedClub.id}/${leaderId}`, { method: "POST" });
-      if (res === "Invalid input") throw new Error("A leader already exists or invalid user.");
+      await api(`/api/club/addleaders/${selectedClub.id}/${leaderId}`, { method: "POST" });
       toast.success("Leader assigned successfully!");
       fetchClubDetails(selectedClub);
       setLeaderId("");
-    } catch (err: any) { 
-      toast.error(err.message); 
-    } finally { 
-      setLeaderLoading(false); 
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setLeaderLoading(false);
     }
   };
 
@@ -174,23 +173,8 @@ export default function AdminClubs() {
               <div className="flex-grow overflow-y-auto p-10 pt-6">
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
                   
-                  {/* LEFT: Recent Events */}
+                  {/* LEFT: Leadership */}
                   <div className="lg:col-span-1 space-y-8">
-                    <div>
-                      <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                        <div className="w-1 h-5 bg-indigo-500 rounded-full" />
-                        Recent Events
-                      </h3>
-                      <div className="space-y-4">
-                        {clubEvents.map(evt => (
-                          <div key={evt.id} className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:bg-white/[0.04] transition-all group">
-                            <h4 className="text-sm font-bold text-white group-hover:text-indigo-300 transition-colors">{evt.title}</h4>
-                            <p className="text-xs text-white/40 mt-1">{evt.subtitle}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
                     {/* Manage Leaders Form */}
                     <div className="p-6 rounded-3xl bg-indigo-500/5 border border-indigo-500/10">
                       <h4 className="text-sm font-bold text-white mb-4">Assign New Leader</h4>
@@ -266,12 +250,14 @@ export default function AdminClubs() {
                   <input value={newName} onChange={e => setNewName(e.target.value)} required
                     className="w-full bg-white/[0.04] border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-white/25 placeholder:text-white/20"
                     placeholder="e.g. Coding Club" />
+                  <FieldError text={fieldErrors.name} />
                 </div>
                 <div>
                   <label className="text-[10px] font-bold text-white/30 uppercase tracking-widest block mb-1.5">Description</label>
                   <textarea value={newDesc} onChange={e => setNewDesc(e.target.value)} rows={3} required
                     className="w-full bg-white/[0.04] border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-white/25 resize-none placeholder:text-white/20"
                     placeholder="What is this club about?" />
+                  <FieldError text={fieldErrors.description} />
                 </div>
                 <div className="flex justify-end gap-3 pt-1">
                   <button type="button" onClick={() => setIsCreating(false)} className="px-4 py-2 rounded-xl text-sm font-medium text-white/40 hover:bg-white/[0.05] transition-colors">Cancel</button>

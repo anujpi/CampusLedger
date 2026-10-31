@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, errorMessage, fieldErrorsOf } from "@/lib/api";
+import { FieldError } from "@/components/FieldError";
 import { formatINR, formatDate } from "@/lib/format";
 import { SkeletonTable } from "@/components/Skeletons";
 import { EmptyState } from "@/components/EmptyState";
@@ -20,6 +21,7 @@ export default function FeeRequests() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<CreateResult | null>(null);
 
   const [filterYear, setFilterYear] = useState(1);
@@ -41,12 +43,14 @@ export default function FeeRequests() {
       .finally(() => setPastLoading(false));
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { fetchPast(); }, [filterYear]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setError("");
+    setFieldErrors({});
     setResult(null);
     try {
       const res = await api<CreateResult>("/api/admin/fee-request", {
@@ -56,8 +60,9 @@ export default function FeeRequests() {
       setResult(res);
       setTitle(""); setDescription(""); setAmount(""); setDueDate("");
       fetchPast();
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to create fee request");
+    } catch (e) {
+      setError(errorMessage(e, "Failed to create fee request"));
+      setFieldErrors(fieldErrorsOf(e));
     } finally {
       setSubmitting(false);
     }
@@ -74,18 +79,22 @@ export default function FeeRequests() {
             <div>
               <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">Title</label>
               <input value={title} onChange={(e) => setTitle(e.target.value)} required className="input-field" />
+              <FieldError text={fieldErrors.title} />
             </div>
             <div>
               <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">Description (optional)</label>
               <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className="input-field resize-none" />
+              <FieldError text={fieldErrors.description} />
             </div>
             <div>
               <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">Amount (₹)</label>
               <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} required className="input-field" />
+              <FieldError text={fieldErrors.amount} />
             </div>
             <div>
               <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">Due Date</label>
               <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required className="input-field" />
+              <FieldError text={fieldErrors.dueDate} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>

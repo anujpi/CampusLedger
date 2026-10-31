@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { api } from "@/lib/api";
+import { api, apiBlob, errorMessage } from "@/lib/api";
 import {
   Upload,
   AlertCircle,
@@ -70,24 +70,11 @@ export default function CSVImport() {
   };
 
   // ─── HANDLE CREDENTIAL DOWNLOAD ──────────────────────────
-  // uses fetch directly with JWT token instead of <a> tag
-  // because <a> tag doesn't send Authorization header
+  // fetched as a blob because an <a> tag doesn't send the Authorization header
   const handleDownload = async () => {
     if (pendingCount === 0) return;
     try {
-      const res = await fetch(
-        "http://localhost:8080/api/admin/csv/download-credentials",
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-      if (!res.ok) {
-        setError("Failed to download credentials");
-        return;
-      }
-      const blob = await res.blob();
+      const blob = await apiBlob("/api/admin/csv/download-credentials");
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.style.display = "none";
@@ -98,8 +85,8 @@ export default function CSVImport() {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
       setTimeout(() => setPendingCount(0), 1000);
-    } catch {
-      setError("Failed to download credentials");
+    } catch (e) {
+      setError(errorMessage(e, "Failed to download credentials"));
     }
   };
 

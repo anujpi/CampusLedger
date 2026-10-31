@@ -46,7 +46,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
-  });
+  }, []);
 
   const handleFeeNotification = useCallback((n: FeeNotification) => {
     setUnreadCount((prev) => prev + 1);

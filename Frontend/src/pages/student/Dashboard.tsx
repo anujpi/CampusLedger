@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { api } from "@/lib/api";
+import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatINR } from "@/lib/format";
 import { PaymentGateway } from "@/components/PaymentGateway";
@@ -63,7 +63,7 @@ export default function StudentDashboard() {
     try {
       await api("/api/student/chatbox", { method: "POST", body: { subject: ticketSubject, firstMessage: ticketMessage } });
       setIsTicketModalOpen(false); setTicketSubject(""); setTicketMessage("");
-    } catch (err: any) { alert("Failed: " + err.message); }
+    } catch (err) { alert("Failed: " + errorMessage(err)); }
     finally { setTicketLoading(false); }
   };
 

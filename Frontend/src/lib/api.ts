@@ -1,6 +1,18 @@
-const BASE_URL = "http://localhost:8080";
+import { API_URL } from "./config";
 
-let token: string | null = localStorage.getItem("token");let onUnauthorized: (() => void) | null = null;
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public fieldErrors?: Record<string, string>
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+let token: string | null = localStorage.getItem("token");
+let onUnauthorized: (() => void) | null = null;
 
 export function setToken(t: string | null) {
   token = t;
@@ -19,16 +31,16 @@ export function setOnUnauthorized(fn: () => void) {
   onUnauthorized = fn;
 }
 
-export async function api<T = unknown>(
-  path: string,
-  options: Omit<RequestInit, "body"> & { body?: unknown } = {}
-): Promise<T> {
+type ApiOptions = Omit<RequestInit, "body"> & { body?: unknown };
+
+async function request(path: string, options: ApiOptions): Promise<Response> {
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string>),
   };
 
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
+  const sentToken = token;
+  if (sentToken) {
+    headers["Authorization"] = `Bearer ${sentToken}`;
   }
 
   const isFormData = options.body instanceof FormData;
@@ -36,30 +48,55 @@ export async function api<T = unknown>(
     headers["Content-Type"] = "application/json";
   }
 
-  const res = await fetch(`${BASE_URL}${path}`, {
-    ...options,
-    headers,
-    body: isFormData ? options.body as FormData : options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
-
-  if (res.status === 401) {
-    onUnauthorized?.();
-    throw new Error("Unauthorized");
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers,
+      body: isFormData
+        ? (options.body as FormData)
+        : options.body !== undefined
+          ? JSON.stringify(options.body)
+          : undefined,
+    });
+  } catch {
+    throw new ApiError(0, "Cannot reach the server. Check your connection and try again.");
   }
 
-  if (!res.ok) {
-    const text = await res.text();
-    let message = `Request failed (${res.status})`;
-    try {
-      const json = JSON.parse(text);
-      message = json.message || json.error || message;
-    } catch {
-      if (text) message = text;
-    }
-    throw new Error(message);
+  if (res.ok) return res;
+
+  let message = `Request failed (${res.status})`;
+  let fieldErrors: Record<string, string> | undefined;
+  try {
+    const json = JSON.parse(await res.text());
+    message = json.message || message;
+    fieldErrors = json.fieldErrors;
+  } catch {
+    // body was not the standard error JSON; keep the generic message
   }
 
+  // Only a request that carried a token means the session expired.
+  if (res.status === 401 && sentToken) onUnauthorized?.();
+
+  throw new ApiError(res.status, message, fieldErrors);
+}
+
+export async function api<T = unknown>(path: string, options: ApiOptions = {}): Promise<T> {
+  const res = await request(path, options);
   const text = await res.text();
-  if (!text) return undefined as T;
-  return JSON.parse(text) as T;
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+export async function apiBlob(path: string, options: ApiOptions = {}): Promise<Blob> {
+  return (await request(path, options)).blob();
+}
+
+/** Message to show for any thrown value. */
+export function errorMessage(e: unknown, fallback = "Something went wrong"): string {
+  return e instanceof Error ? e.message : fallback;
+}
+
+/** Per-field messages from a 400 validation failure, or {} for any other error. */
+export function fieldErrorsOf(e: unknown): Record<string, string> {
+  return (e instanceof ApiError && e.fieldErrors) || {};
 }

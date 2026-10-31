@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { api } from "@/lib/api";
+import { api, ApiError, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useNavigate } from "react-router-dom";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
@@ -162,19 +162,14 @@ export default function StudentClubs() {
   const requestJoin = async (clubId: number) => {
     if (!user) return;
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`http://localhost:8080/api/club/request`, {
+      await api("/api/club/request", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
-        body: JSON.stringify({ name: user.fullName, email: user.email, clubId }),
+        body: { name: user.fullName, email: user.email, clubId },
       });
-
-      const bodyText = await res.text();
-
-      if (res.status === 500) {
+      alert("Request sent successfully! Wait for a leader to accept your request.");
+    } catch (e) {
+      // 409: already a member or already requested
+      if (e instanceof ApiError && e.status === 409) {
         setMemberOf((prev) => {
           const next = new Set([...prev, clubId]);
           localStorage.setItem("clubMemberships", JSON.stringify([...next]));
@@ -183,19 +178,7 @@ export default function StudentClubs() {
         navigate(`/student/clubs/${clubId}`);
         return;
       }
-
-      if (res.status === 403) {
-        alert("Your account is not active. Please contact your administrator to activate your account.");
-        return;
-      }
-
-      if (!res.ok) {
-        throw new Error(bodyText || `Failed to request join (${res.status})`);
-      }
-
-      alert("Request sent successfully! Wait for a leader to accept your request.");
-    } catch (e: any) {
-      alert("Failed to send request: " + e.message);
+      alert(errorMessage(e, "Failed to send request"));
     }
   };
 

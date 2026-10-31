@@ -4,7 +4,7 @@ import { formatINR, formatDate } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import { SemesterTabs } from "@/components/SemesterTabs";
 import { StatusBadge } from "@/components/StatusBadge";
-import { ReceiptOverlay } from "@/components/ReceiptOverlay";
+import { ReceiptOverlay, type ReceiptData } from "@/components/ReceiptOverlay";
 import { SkeletonTable } from "@/components/Skeletons";
 import { EmptyState } from "@/components/EmptyState";
 import { Receipt, X, Printer } from "lucide-react";
@@ -19,15 +19,6 @@ interface Fee {
   feeRequest: { title: string; semester: number };
 }
 
-interface ReceiptData {
-  transactionId: string;
-  feeTitle: string;
-  semester: number;
-  amount: number;
-  paymentMode: string;
-  paidAt: string;
-  wasDelayed: boolean;
-}
 
 export default function MyFees() {
   const { user } = useAuth();
@@ -58,17 +49,14 @@ export default function MyFees() {
 
   const handlePay = async () => {
     if (!payingFee) return;
-    try {
-      const res = await api<ReceiptData>("/api/student/pay", {
-        method: "POST",
-        body: { studentFeeId: payingFee.id, paymentMode: "CARD" },
-      });
-      setReceipt(res);
-      setPayingFee(null);
-      fetchFees(semester);
-    } catch (e: unknown) {
-      throw e; // Caught by PaymentGateway processPayment
-    }
+    // errors propagate to PaymentGateway, which shows them
+    const res = await api<ReceiptData>("/api/student/pay", {
+      method: "POST",
+      body: { studentFeeId: payingFee.id, paymentMode: "CARD" },
+    });
+    setReceipt(res);
+    setPayingFee(null);
+    fetchFees(semester);
   };
 
   return (

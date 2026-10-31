@@ -12,7 +12,10 @@ interface Message {
   sender: string;
   senderRole: string;
   context: string;
-  createdAt: string;
+  // backend field name is not settled (currently `sendAT`); read whichever is present
+  createdAt?: string;
+  sentAt?: string;
+  sendAT?: string;
 }
 
 interface ChatViewProps {
@@ -51,6 +54,7 @@ useChat(handleIncomingMessage);
     }
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { fetchMessages(); }, [ticketId]);
 
   useEffect(() => {
@@ -96,7 +100,7 @@ useChat(handleIncomingMessage);
           <ArrowLeft className="h-4 w-4" /> Back
         </button>
         <div className="flex items-center gap-3">
-          <StatusBadge status={status as any} />
+          <StatusBadge status={status as React.ComponentProps<typeof StatusBadge>["status"]} />
           {!isClosed && (
             <button onClick={handleClose} className="btn-ghost text-[13px]">
               {isAdmin ? "Resolve" : "Close Ticket"}
@@ -130,7 +134,7 @@ useChat(handleIncomingMessage);
                 <div className={`max-w-[70%] px-4 py-3 rounded-2xl text-sm ${isOwn ? "bg-primary text-primary-foreground rounded-br-md" : "bg-card border border-border text-foreground rounded-bl-md"}`}>
                   <p>{msg.context}</p>
                   <p className={`text-[11px] mt-1.5 ${isOwn ? "text-primary-foreground/60" : "text-muted-foreground"}`}>
-                    {msg.sender} · {formatDateTime(msg.createdAt)}
+                    {msg.sender} · {formatDateTime(msg.createdAt ?? msg.sentAt ?? msg.sendAT ?? "")}
                   </p>
                 </div>
               </div>

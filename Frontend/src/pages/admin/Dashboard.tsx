@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, errorMessage } from "@/lib/api";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SkeletonCards, SkeletonTable } from "@/components/Skeletons";
 import { formatINR, formatDate } from "@/lib/format";
@@ -37,20 +37,23 @@ export default function AdminDashboard() {
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // fields of the deepest level; which ones are set depends on view.level
+  const v = view as Extract<View, { level: "profile" }>;
 
   useEffect(() => {
+    const d = view as Extract<View, { level: "profile" }>;
     setLoading(true); setError("");
     (async () => {
       try {
-        if (view.level === "years" && (view as any).program === "B.Tech")
+        if (view.level === "years" && d.program === "B.Tech")
           setYears(await api<YearData[]>("/api/admin/dashboard/years"));
         else if (view.level === "branches")
-          setBranches(await api<BranchData[]>(`/api/admin/dashboard/year/${(view as any).year}/branch`));
+          setBranches(await api<BranchData[]>(`/api/admin/dashboard/year/${d.year}/branch`));
         else if (view.level === "students")
-          setStudents(await api<StudentData[]>(`/api/admin/dashboard/year/${(view as any).year}/branch/${(view as any).branchId}`));
+          setStudents(await api<StudentData[]>(`/api/admin/dashboard/year/${d.year}/branch/${d.branchId}`));
         else if (view.level === "profile")
-          setProfile(await api<StudentProfile>(`/api/admin/dashboard/student/${(view as any).studentId}`));
-      } catch (e: unknown) { setError(e instanceof Error ? e.message : "Failed to load"); }
+          setProfile(await api<StudentProfile>(`/api/admin/dashboard/student/${d.studentId}`));
+      } catch (e: unknown) { setError(errorMessage(e, "Failed to load")); }
       finally { setLoading(false); }
     })();
   }, [view]);
@@ -58,10 +61,10 @@ export default function AdminDashboard() {
   const getBatchYear = (y: number) => ({ 1: 2029, 2: 2028, 3: 2027, 4: 2026 }[y] ?? 2030 - y);
 
   const crumbs: { label: string; onClick?: () => void }[] = [{ label: "Streams", onClick: () => setView({ level: "streams" }) }];
-  if (view.level !== "streams") crumbs.push({ label: (view as any).stream, onClick: () => setView({ level: "programs", stream: (view as any).stream }) });
-  if (["years","branches","students","profile"].includes(view.level)) crumbs.push({ label: (view as any).program, onClick: () => setView({ level: "years", stream: (view as any).stream, program: (view as any).program }) });
-  if (["branches","students","profile"].includes(view.level)) crumbs.push({ label: `Year ${(view as any).year}`, onClick: () => setView({ level: "branches", stream: (view as any).stream, program: (view as any).program, year: (view as any).year, batchYear: (view as any).batchYear }) });
-  if (["students","profile"].includes(view.level)) crumbs.push({ label: (view as any).branchName, onClick: () => setView({ level: "students", stream: (view as any).stream, program: (view as any).program, year: (view as any).year, batchYear: (view as any).batchYear, branchId: (view as any).branchId, branchName: (view as any).branchName }) });
+  if (view.level !== "streams") crumbs.push({ label: v.stream, onClick: () => setView({ level: "programs", stream: v.stream }) });
+  if (["years","branches","students","profile"].includes(view.level)) crumbs.push({ label: v.program, onClick: () => setView({ level: "years", stream: v.stream, program: v.program }) });
+  if (["branches","students","profile"].includes(view.level)) crumbs.push({ label: `Year ${v.year}`, onClick: () => setView({ level: "branches", stream: v.stream, program: v.program, year: v.year, batchYear: v.batchYear }) });
+  if (["students","profile"].includes(view.level)) crumbs.push({ label: v.branchName, onClick: () => setView({ level: "students", stream: v.stream, program: v.program, year: v.year, batchYear: v.batchYear, branchId: v.branchId, branchName: v.branchName }) });
   if (view.level === "profile") crumbs.push({ label: profile?.fullName || "Student" });
 
   return (
@@ -131,10 +134,10 @@ export default function AdminDashboard() {
           {/* YEARS */}
           {view.level === "years" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {(view as any).program === "B.Tech" ? (
+              {v.program === "B.Tech" ? (
                 [...years].sort((a, b) => a.year - b.year).map(y => (
                   <button key={y.year}
-                    onClick={() => setView({ level: "branches", stream: (view as any).stream, program: (view as any).program, year: y.year, batchYear: getBatchYear(y.year) })}
+                    onClick={() => setView({ level: "branches", stream: v.stream, program: v.program, year: y.year, batchYear: getBatchYear(y.year) })}
                     className={cardBase}>
                     <div className="flex justify-between items-start mb-4">
                       <p className="text-2xl font-black text-white group-hover:text-indigo-400 transition-colors">Year {y.year}</p>
@@ -163,7 +166,7 @@ export default function AdminDashboard() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {branches.map(b => (
                 <button key={b.branchId}
-                  onClick={() => setView({ level: "students", stream: (view as any).stream, program: (view as any).program, year: (view as any).year, batchYear: (view as any).batchYear, branchId: b.branchId, branchName: b.branchName })}
+                  onClick={() => setView({ level: "students", stream: v.stream, program: v.program, year: v.year, batchYear: v.batchYear, branchId: b.branchId, branchName: b.branchName })}
                   className={`${cardBase} flex flex-col justify-between min-h-[140px]`}>
                   <p className="text-lg font-bold text-white group-hover:text-indigo-400 transition-colors leading-tight">{b.branchName}</p>
                   <div className="flex items-center gap-2 mt-4 bg-white/[0.03] px-3 py-2 rounded-xl border border-white/[0.05] w-fit">
@@ -201,7 +204,7 @@ export default function AdminDashboard() {
                           </span>
                         </td>
                         <td className="px-5 py-4 text-right">
-                          <button onClick={() => setView({ ...(view as any), level: "profile", studentId: s.id })}
+                          <button onClick={() => setView({ ...v, level: "profile", studentId: s.id })}
                             className="text-[12px] font-bold text-indigo-400 hover:text-white transition-colors bg-indigo-500/10 hover:bg-indigo-500/25 border border-indigo-500/20 px-3 py-1.5 rounded-lg">
                             View Profile
                           </button>
@@ -227,7 +230,7 @@ export default function AdminDashboard() {
                     <div className="flex items-center gap-3 mb-2">
                       <h2 className="text-2xl font-black text-white">{profile.fullName}</h2>
                       <span className="flex items-center gap-1 text-[11px] font-mono font-bold bg-white/[0.06] text-white/50 px-2 py-1 rounded-lg border border-white/10">
-                        <Fingerprint className="w-3 h-3 text-indigo-400" /> {(view as any).studentId}
+                        <Fingerprint className="w-3 h-3 text-indigo-400" /> {v.studentId}
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-3">
@@ -235,7 +238,7 @@ export default function AdminDashboard() {
                         <Mail className="w-3.5 h-3.5 text-rose-400" /> {profile.email}
                       </span>
                       <span className="flex items-center gap-1.5 text-xs text-white/50 bg-white/[0.04] px-3 py-1.5 rounded-lg border border-white/[0.06]">
-                        <BookOpen className="w-3.5 h-3.5 text-emerald-400" /> {profile.branch}, Batch {(view as any).batchYear}
+                        <BookOpen className="w-3.5 h-3.5 text-emerald-400" /> {profile.branch}, Batch {v.batchYear}
                       </span>
                     </div>
                   </div>
@@ -287,7 +290,7 @@ export default function AdminDashboard() {
                           <td className="px-5 py-4 text-white/40 text-sm">Sem {f.semester}</td>
                           <td className="px-5 py-4 font-mono font-bold text-white text-sm">{formatINR(f.amount)}</td>
                           <td className="px-5 py-4 text-white/40 text-sm">{formatDate(f.dueDate)}</td>
-                          <td className="px-5 py-4"><StatusBadge status={f.status as any} /></td>
+                          <td className="px-5 py-4"><StatusBadge status={f.status as React.ComponentProps<typeof StatusBadge>["status"]} /></td>
                           <td className="px-5 py-4 text-white/40 text-sm">{f.paidAt ? formatDate(f.paidAt) : "—"}</td>
                         </tr>
                       ))}
