@@ -1,0 +1,329 @@
+@font-face {
+  font-family: "Mukta";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/mukta-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Mukta";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/mukta-400-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Mukta";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/mukta-600-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Mukta";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/mukta-600-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Baloo 2";
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("/fonts/baloo-2-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Baloo 2";
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("/fonts/baloo-2-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Text pairs are all 4.5:1 or better in both themes. */
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --background: 102.9 22.6% 93.9%;
+    --card: 100 42.9% 98.6%;
+    --foreground: 145.7 23.3% 11.8%;
+    --muted-foreground: 144.7 9.6% 34.7%;
+    --muted: 108 19.2% 89.8%;
+    --border: 125 12.8% 81.6%;
+    --input: 140 7.4% 52.2%;
+    --primary: 145.7 23.3% 11.8%;
+    --primary-foreground: 108 26.3% 96.3%;
+    --cover: 356.8 66.7% 32.9%;
+    --cover-foreground: 33.6 100% 95.1%;
+    --cover-muted: 12.9 64.6% 84.5%;
+    --haldi: 40.6 89.3% 55.9%;
+    --haldi-foreground: 145.7 23.3% 11.8%;
+    --paid: 148.9 58.5% 26.5%;
+    --paid-bg: 136.7 36% 90.2%;
+    --pending: 38.4 100% 23.9%;
+    --pending-bg: 42.4 90.6% 87.5%;
+    --late: 3 70.6% 38.6%;
+    --late-bg: 9.4 76.2% 91.8%;
+    --late-foreground: 0 0% 100%;
+    --info: 218.4 56.9% 35.5%;
+    --info-bg: 219.1 56.1% 92%;
+  }
+
+  /* screen only, so printing always uses the light tokens */
+  @media screen and (prefers-color-scheme: dark) {
+    :root {
+      --background: 144 23.8% 8.2%;
+      --card: 145 20% 11.8%;
+      --foreground: 120 23.5% 93.3%;
+      --muted-foreground: 136.7 10.8% 67.5%;
+      --muted: 148 18.5% 15.9%;
+      --border: 144.7 15.3% 21.8%;
+      --input: 142.9 8.9% 46.1%;
+      --primary: 120 23.5% 93.3%;
+      --primary-foreground: 144 23.8% 8.2%;
+      --cover: 355.3 67.9% 22%;
+      --cover-foreground: 33.6 100% 95.1%;
+      --cover-muted: 11.4 55.8% 79.6%;
+      --haldi: 40.6 89.3% 55.9%;
+      --haldi-foreground: 145.7 23.3% 11.8%;
+      --paid: 143.6 48.8% 66.3%;
+      --paid-bg: 147.3 41.8% 15.5%;
+      --pending: 41.7 88.5% 65.9%;
+      --pending-bg: 42.5 70.6% 13.3%;
+      --late: 7 100% 78%;
+      --late-bg: 11.1 64.3% 16.5%;
+      --late-foreground: 6.9 71.4% 9.6%;
+      --info: 220.3 79.2% 81.2%;
+      --info-bg: 219.6 45.6% 20.2%;
+    }
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scrollbar-color: hsl(var(--input)) transparent;
+  }
+
+  body {
+    @apply min-h-screen bg-background font-sans text-base text-foreground antialiased;
+    caret-color: hsl(var(--primary));
+    accent-color: hsl(var(--primary));
+  }
+
+  h1,
+  h2 {
+    @apply font-display font-bold text-foreground;
+  }
+
+  h3,
+  h4 {
+    @apply font-semibold text-foreground;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--info));
+    outline-offset: 2px;
+  }
+
+  .on-cover :focus-visible {
+    outline-color: hsl(var(--haldi));
+  }
+
+  ::selection {
+    background: hsl(var(--haldi));
+    color: hsl(var(--haldi-foreground));
+  }
+
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  html [data-sonner-toaster][data-theme] {
+    --normal-bg: hsl(var(--card));
+    --normal-border: hsl(var(--border));
+    --normal-text: hsl(var(--foreground));
+    font-family: inherit;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-center text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  /* full touch target on phones, compact with a mouse */
+  @media (pointer: fine) {
+    .btn-sm {
+      @apply min-h-[34px] px-3 py-1 text-sm;
+    }
+  }
+
+  .btn-sm {
+    @apply px-3 text-sm;
+  }
+
+  .btn-primary {
+    @apply bg-primary text-primary-foreground enabled:hover:opacity-90;
+  }
+
+  .btn-secondary {
+    @apply border-input bg-card text-foreground enabled:hover:bg-muted;
+  }
+
+  .btn-ghost {
+    @apply text-foreground enabled:hover:bg-muted;
+  }
+
+  .btn-danger {
+    @apply bg-late text-late-foreground enabled:hover:opacity-90;
+  }
+
+  .input {
+    @apply min-h-[44px] w-full rounded-md border border-input bg-card px-3 py-2 text-base text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-55 aria-[invalid=true]:border-late;
+  }
+
+  .panel {
+    @apply rounded-lg border border-border bg-card;
+  }
+
+  /* Wrap in a .panel. Give each td a data-label: under 640px rows stack and use it. */
+  .ledger {
+    @apply w-full border-collapse text-left text-sm;
+  }
+
+  .ledger th {
+    @apply border-b border-border px-4 py-3 text-left font-semibold text-muted-foreground;
+  }
+
+  .ledger td {
+    @apply border-b border-border px-4 py-3 align-middle;
+  }
+
+  /* A long unbroken title must not scroll the page sideways (descendants too, past their break-words).
+     Only the first column, the title or name: anywhere else it would split amounts in normal tables. */
+  .ledger td:first-child,
+  .ledger td:first-child * {
+    overflow-wrap: anywhere;
+  }
+
+  .ledger tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .ledger .num {
+    @apply text-right tabular-nums;
+  }
+
+  /* accounting totals: single rule above, double rule below */
+  .ledger-total,
+  .ledger tr.ledger-total td {
+    border-top: 1px solid hsl(var(--foreground));
+    border-bottom: 3px double hsl(var(--foreground));
+    @apply font-semibold tabular-nums;
+  }
+
+  /* keep the double rule clear of the panel edge */
+  .panel > .ledger-total:last-child {
+    margin-bottom: 4px;
+  }
+
+  @media (max-width: 639px) {
+    .ledger,
+    .ledger tbody,
+    .ledger tfoot,
+    .ledger tr,
+    .ledger tbody th {
+      display: block;
+      width: 100%;
+    }
+
+    .ledger thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .ledger tbody tr {
+      @apply border-b border-border py-2;
+    }
+
+    .ledger tbody tr:last-child {
+      @apply border-b-0;
+    }
+
+    /* stacked rows have no columns to squeeze */
+    .ledger td,
+    .ledger td * {
+      overflow-wrap: anywhere;
+    }
+
+    .ledger td {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: 0;
+      @apply px-4 py-1;
+    }
+
+    .ledger td[data-label] {
+      justify-content: space-between;
+      text-align: right;
+    }
+
+    .ledger td[data-label]::before {
+      content: attr(data-label);
+      @apply text-left font-normal text-muted-foreground;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* With a receipt open, printing gives the receipt and nothing else. Dialogs are portalled to body. */
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  body:has(> dialog.receipt-dialog[open]) > :not(dialog.receipt-dialog) {
+    display: none !important;
+  }
+
+  dialog.receipt-dialog[open] {
+    position: static;
+    margin: 0 auto;
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  dialog.receipt-dialog::backdrop {
+    display: none;
+  }
+}
