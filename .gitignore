@@ -1,0 +1,10 @@
+.env
+.idea
+node_modules
+target
+*.log
+.DS_Store
+
+# only the README is published; other notes stay local
+*.md
+!/README.md
