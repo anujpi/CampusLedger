@@ -192,3 +192,5 @@ docker-compose.yml      db + backend + frontend
 - **Late imports are not back-charged.** A student imported after a fee was raised does not get that fee, so import students first.
 - **Nobody can leave a club or be removed from one.** There is no endpoint or screen for it. `POST /api/club/add/...` lets a leader add a member, but no screen uses it.
 - **Limited admin tooling.** Users are created only by CSV import; there is no screen for editing or deactivating them.
+
+_Last updated: 2026-12-26 10:01 IST_
