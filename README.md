@@ -194,5 +194,3 @@ docker-compose.yml      db + backend + frontend
 - **Limited admin tooling.** Users are created only by CSV import; there is no screen for editing or deactivating them.
 
 _Last updated: 2026-12-26 10:01 IST_
-
-Last updated: 2026-12-26 10:02
